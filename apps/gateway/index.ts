@@ -1,0 +1,36 @@
+import type { ExecutionContextLike, GatewayEnv } from '../../packages/contracts/runtime.ts';
+import { sanitizedInternalErrorForRoute } from '../../src/observability/diagnostic-endpoints.ts';
+import { gatewayStats, isCountedRoute, startGatewayStats, trackClientResponse } from '../../src/observability/gateway-stats.ts';
+import { startTokenStats } from '../../src/observability/token-usage.ts';
+import { detectRoute, normalizePath, type RequestRouteContext } from './policy/router.ts';
+import { handleRequest } from './request-handler.ts';
+
+export default {
+  async fetch(request: Request, env: GatewayEnv, ctx: ExecutionContextLike): Promise<Response> {
+    const now = Date.now();
+    startGatewayStats(now);
+    startTokenStats(now);
+    const requestUrl = new URL(request.url);
+    const pathname = normalizePath(requestUrl.pathname);
+    const method = request.method.toUpperCase();
+    const route = detectRoute(method, pathname);
+    const routeContext: RequestRouteContext = { url: requestUrl, pathname, route };
+    const counted = isCountedRoute(method, pathname);
+    if (counted) {
+      gatewayStats.requests++;
+      gatewayStats.activeRequests++;
+    }
+    try {
+      const response = await handleRequest(request, env, ctx, routeContext);
+      return counted ? trackClientResponse(response) : response;
+    } catch (error) {
+      if (counted) {
+        gatewayStats.activeRequests = Math.max(0, gatewayStats.activeRequests - 1);
+        gatewayStats.failures++;
+        if (request.signal?.aborted) gatewayStats.cancellations++;
+      }
+      console.error('unhandled gateway error:', (error as Error)?.message || error);
+      return sanitizedInternalErrorForRoute(request, env, route, crypto.randomUUID().slice(0, 8));
+    }
+  },
+};

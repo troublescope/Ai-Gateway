@@ -1,0 +1,3 @@
+# CODEOWNERS intentionally contains no active ownership patterns.
+# Pull requests are merged by central signed CI gates with no requested reviewer or code-owner approval.
+# Keep this file as an explicit record; do not restore automatic review assignments.

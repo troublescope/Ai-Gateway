@@ -1,0 +1,7 @@
+export const COOLDOWN_JITTER_FACTOR = 0.1;
+
+export function jitterCooldownMs(cooldownMs: number, randomUnit: number): number {
+  if (cooldownMs <= 0) return cooldownMs;
+  const delta = cooldownMs * COOLDOWN_JITTER_FACTOR;
+  return Math.round(cooldownMs + (randomUnit * 2 - 1) * delta);
+}

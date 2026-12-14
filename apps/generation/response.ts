@@ -1,0 +1,5 @@
+import { EXECUTION_WIRE_RESULT, type ExecutionWireResult, serializeExecutionError } from '../../packages/contracts/execution.ts';
+
+export function problem(status: number, code: string, result: ExecutionWireResult = EXECUTION_WIRE_RESULT.NOT_DISPATCHED): Response {
+  return serializeExecutionError(status, code, { result });
+}

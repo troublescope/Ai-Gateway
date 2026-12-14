@@ -1,0 +1,30 @@
+export function normalizeNodeConfigJsonText(text) {
+  const source = String(text ?? '');
+  let out = '';
+  let isInString = false;
+  let isEscaped = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (isInString) {
+      out += ch;
+      if (isEscaped) isEscaped = false;
+      else if (ch === '\\') isEscaped = true;
+      else if (ch === '"') isInString = false;
+      continue;
+    }
+    if (ch === '"') {
+      isInString = true;
+      out += ch;
+      continue;
+    }
+    // IME fixture literals: full-width punctuation typed by Chinese IMEs is normalized to commas.
+    if (ch === '、' || ch === '，') {
+      let j = i + 1;
+      while (j < source.length && /\s/.test(source[j])) j++;
+      if (source[j] !== '}' && source[j] !== ']') out += ',';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}

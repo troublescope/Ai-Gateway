@@ -1,0 +1,86 @@
+import { escapeHtml, fmtInt, fmtTokens, fmtTooltipDate } from './format.ts';
+import type { HeatmapResult } from './heatmap.ts';
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export type DailyCellData = { total: number; requests: number; reports: number; missing: number };
+
+export function renderHeatmap(
+  heatmap: HeatmapResult,
+  opts: {
+    valueKey?: 'total' | 'requests';
+    data?: Map<string, DailyCellData> | null;
+    ariaLabel?: string;
+    unit?: string;
+    showMonthLabels?: boolean;
+    colsCount?: number;
+    coverage?: number | null;
+    countLabel?: string;
+  } = {},
+): { cells: string[]; labels: string[]; ariaLabel: string } {
+  const { data = null, ariaLabel, unit = 'Token', showMonthLabels = true, coverage = null, countLabel = 'requests' } = opts;
+  const valueLabel = unit;
+  const weeks = heatmap.weeks;
+
+  let max = 0;
+  for (const week of weeks) {
+    for (const cell of week) {
+      if (!cell.inRange || cell.isFuture) continue;
+      const v = cell.value ?? 0;
+      if (v > max) max = v;
+    }
+  }
+
+  const cells: string[] = [];
+  for (const week of weeks) {
+    for (const cell of week) {
+      const { date: iso, value, inRange, isFuture, weekIndex, weekdayIndex } = cell;
+      let level = 0;
+      let tip: string;
+      if (!inRange) {
+        tip = iso;
+      } else if (isFuture) {
+        tip = iso;
+      } else {
+        const v = value ?? 0;
+        const dayEntry = data?.get(iso);
+        const requests = dayEntry ? dayEntry.requests : 0;
+        if (v > 0 && max > 0) {
+          level = Math.min(4, Math.max(1, Math.ceil((v / max) * 4)));
+        }
+        tip = `${fmtTooltipDate(iso)}\n${fmtTokens(v)} ${valueLabel} · ${fmtInt(requests)} ${countLabel}`;
+      }
+      cells.push(
+        `<i class="cell" data-week="${weekIndex}" data-weekday="${weekdayIndex}" style="grid-column:${weekIndex + 1};grid-row:${weekdayIndex + 1}" data-level="${level}" data-date="${escapeHtml(iso)}" data-future="${isFuture ? '1' : '0'}" data-inrange="${inRange ? '1' : '0'}" tabindex="0" data-tooltip="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"></i>`,
+      );
+    }
+  }
+
+  const labels: string[] = [];
+  if (showMonthLabels) {
+    let lastCol = -1;
+    for (const { month, weekIndex } of heatmap.monthLabels) {
+      if (weekIndex <= lastCol) continue;
+      labels.push(`<span style="grid-column:${weekIndex + 1}">${MONTH_NAMES[month]}</span>`);
+      lastCol = weekIndex;
+    }
+  }
+
+  return {
+    cells,
+    labels,
+    ariaLabel: ariaLabel || defaultAriaLabel(heatmap, coverage),
+  };
+}
+
+function defaultAriaLabel(heatmap: { mode: string; rangeStart: string }, coverage?: number | null): string {
+  if (heatmap.mode === 'rolling-52-weeks') {
+    const base = 'Token activity heatmap, last 52 weeks';
+    if (coverage !== null && coverage !== undefined) {
+      const pct = Math.round(coverage * 1000) / 10;
+      return `${base} · ${pct}% coverage`;
+    }
+    return base;
+  }
+  return `${heatmap.rangeStart.slice(0, 4)} Token activity heatmap`;
+}

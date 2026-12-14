@@ -1,0 +1,11 @@
+import { EXECUTION_WIRE_RESULT, serializeExecutionError } from '../contracts/execution.ts';
+
+export function problem(status: number, code: string, isRetryable = false): Response {
+  return serializeExecutionError(status, code, { retryable: isRetryable });
+}
+
+export function preDispatchProblem(status: number, code: string): Response {
+  const response = problem(status, code);
+  response.headers.set('x-aig-result', EXECUTION_WIRE_RESULT.SKIPPED);
+  return response;
+}
