@@ -77,11 +77,11 @@ export function jsonError(
 
 export function htmlResponse(
   content: BodyInit,
-  init?: { status?: number; headers?: Record<string, string>; nonce?: string; allowSelfForm?: boolean },
+  init?: { status?: number; headers?: Record<string, string>; nonce?: string; allowSelfForm?: boolean; allowSelfConnect?: boolean },
 ): Response {
   const nonce = init?.nonce ?? base64url(crypto.getRandomValues(new Uint8Array(16)));
   const formAction = init?.allowSelfForm ? "'self'" : "'none'";
-  const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action ${formAction}`;
+  const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action ${formAction}${init?.allowSelfConnect ? "; connect-src 'self'" : ''}`;
   return new Response(content, {
     status: init?.status ?? 200,
     headers: {

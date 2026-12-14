@@ -348,6 +348,7 @@ const deployInputs = {
 const deployPrepared = validateDeploymentInputs(deployInputs);
 assert.equal(deployPrepared.config.name, 'ai-gateway');
 const remoteSecretNames = [
+  { name: 'AIG_ADMIN_KEY', type: 'secret_text' },
   { name: 'AIG_ACCESS_KEY_AIR', type: 'secret_text' },
   { name: 'AIG_INFERENCE_AUTH_KEY', type: 'secret_text' },
   { name: 'AIG_PERCEPTION_AUTH_KEY', type: 'secret_text' },

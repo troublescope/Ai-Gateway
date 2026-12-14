@@ -1,5 +1,7 @@
 import type { GatewayEnv } from '../../../packages/contracts/runtime.ts';
+import { findActiveKeyBySecret } from '../../../src/config/access-key-store.ts';
 import { loadAccessKeysConfig } from '../../../src/config/access-keys.ts';
+import { getBool } from '../../../src/config/env.ts';
 import type { AuthResult } from '../../../src/types/request.ts';
 
 export type { AuthResult };
@@ -53,6 +55,26 @@ export async function authorize(request: Request, env: GatewayEnv): Promise<Auth
 export async function authorizeCredentials(credentials: readonly string[], env: GatewayEnv): Promise<AuthResult> {
   const presented = credentials.map((c) => String(c ?? '').trim()).filter(Boolean);
   if (presented.length === 0) return { authorized: false, mode: 'none' };
+
+  if (env.TOKEN_STATS_DB && getBool(env, 'AIG_ADMIN_KEYS_ENABLED', true)) {
+    for (const credential of presented) {
+      if (!credential.startsWith('aig_')) continue;
+      try {
+        const dynamic = await findActiveKeyBySecret(env, credential);
+        if (dynamic) {
+          return {
+            authorized: true,
+            mode: 'grouped',
+            group: dynamic.group,
+            allowAll: dynamic.allowAll,
+            allowlist: dynamic.allowAll ? undefined : new Set(dynamic.models),
+          };
+        }
+      } catch {
+        // D1 unavailable or table missing: fall through to env keys so the gateway still boots.
+      }
+    }
+  }
 
   const access = loadAccessKeysConfig(env);
   if (access.keys.length === 0) return { authorized: false, mode: 'none' };

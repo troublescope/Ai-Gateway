@@ -52,5 +52,8 @@
   },
   "AIG_EDGE_CACHE_TTL_SEC": "14400",
   "AIG_PUBLIC_DASHBOARD": "true",
+  "AIG_ADMIN_ENABLED": "true",
+  "AIG_ADMIN_KEYS_ENABLED": "true",
+  "AIG_ADMIN_PROVIDERS_ENABLED": "false",
   "AIG_REPOSITORY_URL": "https://github.com/your-org/ai-gateway"
 }

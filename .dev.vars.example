@@ -1,4 +1,7 @@
 # Local development only. Copy to .dev.vars (gitignored); never commit real credentials.
+# Optional admin dashboard. Store AIG_ADMIN_KEY as a Worker secret.
+AIG_ADMIN_KEY=""
+AIG_ADMIN_PROVIDERS_ENABLED="false"
 # Required per node: id, provider, base_url, models.
 # Config and Secret shard suffixes are independent; credentials resolve by Tier + node id.
 
