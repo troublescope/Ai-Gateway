@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 新增：可选的 `/admin` 管理页面支持增删、编辑和停用网关访问密钥与提供商路由，使用 D1 保存管理配置。上游凭据仍由私有 Worker 管理。
+
 - Added: The Rust candidate gateway rotates same-model candidates by Tier/priority, writes upstream results back into node cooldown and circuit-breaker state, and rotates equivalent nodes; runtime limits are environment-injected; the production path is unchanged.
 - Maintenance: Synced the Rust migration baseline, task status, and merge evidence for PRs #683–#685; the production path is unchanged.
 - Maintenance: Recorded merge evidence for PRs #686 and #687 and cleaned the migration worktree; the production path is unchanged.

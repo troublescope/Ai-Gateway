@@ -41,6 +41,14 @@ AIG_ACCESS_MODELS_<GROUP>
 
 Groups never inherit from one another. An empty or missing model allowlist means zero model authorization for every group, including `AGENT`. Group names are authorization boundaries only and assign no priority to the Tier 1 scheduler.
 
+## 管理面板
+
+1. 网关保留至少一组环境访问密钥。绑定 `TOKEN_STATS_DB`，按顺序应用 D1 迁移，包括 `0014_admin_access_keys.sql` 和 `0015_provider_routes.sql`。
+2. 在网关 Worker Secrets 中设置独立随机密钥 `AIG_ADMIN_KEY`，通过 HTTPS 打开 `/admin` 登录。未设置密钥或 `AIG_ADMIN_ENABLED=false` 时管理入口关闭。管理密钥仅在当前页面内存中使用。
+3. 在访问密钥页创建、编辑、暂停或删除 D1 密钥。创建后立即复制，数据库只保存摘要。未勾选全部模型时，空列表表示无模型权限。`AIG_ADMIN_KEYS_ENABLED=false` 可暂停所有动态密钥及其管理。环境密钥仍由部署配置管理。
+4. 提供商默认只读。设置 `AIG_ADMIN_PROVIDERS_ENABLED=true` 后可以管理网关路由。先在对应私有 Worker 部署节点和上游凭据，再在面板填写一致的节点 ID、提供商、HTTPS 地址和模型映射。每行使用 `逻辑名称=原生名称`，禁止填写凭据。网关无法验证私有 Worker 的实际配置，也不会修改私有 Worker 的地址或凭据。
+5. 启用路由管理后，网关读取 D1 中的路由覆盖配置，数据库不可用时相关请求返回 503。停用或删除部署节点只影响网关调度。关闭 `AIG_ADMIN_PROVIDERS_ENABLED` 会恢复环境中的路由，包括此前在面板中删除的部署节点。关闭管理入口不会撤销已保存的路由或访问密钥。
+
 ## Node configuration
 
 Node JSON describes an account/endpoint, not protocol implementation details.

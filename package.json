@@ -9,7 +9,8 @@
   },
   "scripts": {
     "build": "npm run validate:merge",
-    "check": "node scripts/check-syntax.mjs",
+    "check": "node scripts/check-syntax.mjs && npm run check:admin",
+    "check:admin": "node scripts/check-admin-keys.mjs",
     "check:links": "node scripts/link-check.mjs",
     "check:docs": "node scripts/docs-check.mjs",
     "test": "node scripts/test.mjs",

@@ -53,7 +53,7 @@ const config = {
     d1_databases: [{ ...db }],
   },
   secret_names: {
-    gateway: ['AIG_ACCESS_KEY_AIR', 'AIG_INFERENCE_AUTH_KEY', 'AIG_PERCEPTION_AUTH_KEY', 'AIG_GENERATION_AUTH_KEY'],
+    gateway: ['AIG_ADMIN_KEY', 'AIG_ACCESS_KEY_AIR', 'AIG_INFERENCE_AUTH_KEY', 'AIG_PERCEPTION_AUTH_KEY', 'AIG_GENERATION_AUTH_KEY'],
     inference: ['AIG_INFERENCE_AUTH_KEY', 'AIG_TIER1_CREDENTIALS_01'],
     perception: ['AIG_PERCEPTION_AUTH_KEY', 'AIG_TIER1_CREDENTIALS_01'],
     generation: ['AIG_GENERATION_AUTH_KEY', 'AIG_TIER1_CREDENTIALS_01'],
@@ -83,6 +83,7 @@ reject((p) => (p.gateway.services[1].binding = 'AIG_INFERENCE_SERVICE'));
 reject((p) => (p.gateway.vars.AIG_TIER1_CREDENTIALS_01 = 'do-not-log'));
 for (const [worker, name] of [
   ['gateway', 'AIG_ACCESS_KEY_AIR'],
+  ['gateway', 'AIG_ADMIN_KEY'],
   ['gateway', 'AIG_EDGE_CACHE_HMAC_KEY'],
   ['gateway', 'CLOUDFLARE_API_TOKEN'],
   ['inference', 'AIG_ACCESS_KEY_MAX'],
@@ -97,6 +98,7 @@ const usageConfig = copy();
 usageConfig.gateway.vars.AIG_TOKEN_D1_SAMPLE_PCT = '5';
 assert.equal(assertReleaseTopology(usageConfig).ready, true);
 reject((p) => (p.gateway.vars.AIG_TOKEN_ENCRYPTION_KEY = 'do-not-log'));
+reject((p) => p.secret_names.inference.push('AIG_ADMIN_KEY'));
 reject((p) => p.secret_names.gateway.push('AIG_TIER1_CREDENTIALS_01'));
 reject((p) => p.secret_names.inference.push('AIG_TIER3_CREDENTIALS_01'));
 reject((p) => p.secret_names.perception.push('AIG_INFERENCE_AUTH_KEY'));

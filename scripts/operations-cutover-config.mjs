@@ -57,7 +57,7 @@ export function buildOperationsCutoverPhases(gatewayConfig, operationsCandidate)
   if (
     isRecord(gatewayConfig.vars) &&
     Object.keys(gatewayConfig.vars).some(
-      (name) => /_CREDENTIALS_/.test(name) || name === 'AIG_EDGE_CACHE_HMAC_KEY' || name === 'AIG_TOKEN_ENCRYPTION_KEY',
+      (name) => /_CREDENTIALS_/.test(name) || name === 'AIG_ADMIN_KEY' || name === 'AIG_EDGE_CACHE_HMAC_KEY' || name === 'AIG_TOKEN_ENCRYPTION_KEY',
     )
   ) {
     throw new Error('Source Gateway vars contain a prohibited Secret binding.');

@@ -2,6 +2,8 @@ import { canRouteImageGeneration } from '../../packages/contracts/image-capabili
 import { validateImageGenerationRequest } from '../../packages/contracts/image-request.ts';
 import { stripReasoningDefaultMarkers } from '../../packages/contracts/reasoning-preference.ts';
 import type { ExecutionContextLike, GatewayEnv } from '../../packages/contracts/runtime.ts';
+import { handleAdminRequest } from '../../src/admin/admin-keys.ts';
+import { providersEnabled, routingEnv } from '../../src/admin/providers.ts';
 import { loadAccessKeysConfig } from '../../src/config/access-keys.ts';
 import { getBool } from '../../src/config/env.ts';
 import { loadModelsConfig } from '../../src/config/models.ts';
@@ -27,6 +29,7 @@ import type { RuntimeNode } from '../../src/types/node.ts';
 import type { PolicyConfig } from '../../src/types/policy.ts';
 import type { AuthResult, RawBody, RequestDescriptor, RouteFeasibilityResult } from '../../src/types/request.ts';
 import type { TierMap } from '../../src/types/scheduler.ts';
+import { adminKeyFromEnv } from '../../src/utils/admin-auth.ts';
 import { authorize, presentedCredentials } from './policy/auth.ts';
 import { authorizeModel, getVisibleModelSet, resolveClientModel } from './policy/model-authz.ts';
 import { modelFallbackCandidates } from './policy/model-fallback.ts';
@@ -130,6 +133,14 @@ export async function preflight(
   if (request.method === 'OPTIONS') {
     return { ok: false, response: new Response(null, { status: 204, headers: corsHeaders(request, env) }) };
   }
+  const isPublicRoute = route === 'readiness' || pathname === '/' || pathname === '/readme-status.svg';
+  if (isPublicRoute && request.method === 'GET' && providersEnabled(env)) {
+    try {
+      env = await routingEnv(env);
+    } catch {
+      return { ok: false, response: gatewayError(request, env, route, 503, 'Provider configuration unavailable.', requestId) };
+    }
+  }
   if (route === 'readiness') {
     const diag = await import('../../src/observability/diagnostic-endpoints.ts');
     return { ok: false, response: diag.readinessResponse(request, env, requestId) };
@@ -146,6 +157,14 @@ export async function preflight(
 
   if (pathname.startsWith('/oauth/')) {
     return { ok: false, response: gatewayError(request, env, route, 404, 'Not found.', requestId) };
+  }
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    const adminKey = adminKeyFromEnv(env);
+    if (!adminKey || !getBool(env, 'AIG_ADMIN_ENABLED', true)) {
+      return { ok: false, response: gatewayError(request, env, route, 404, 'Not found.', requestId) };
+    }
+    return { ok: false, response: await handleAdminRequest(request, env, adminKey, pathname, observeBodyBytes) };
   }
 
   const accessConfig = loadAccessKeysConfig(env);
@@ -204,6 +223,13 @@ export async function preflight(
     }
   }
 
+  if (providersEnabled(env)) {
+    try {
+      env = await routingEnv(env);
+    } catch {
+      return { ok: false, response: gatewayError(request, env, route, 503, 'Provider configuration unavailable.', requestId) };
+    }
+  }
   if (!hotPathGuards) await import('../../src/observability/diagnostic-endpoints.ts');
   if (route === 'health' || route === 'metrics' || route === 'models') {
     const diag = await import('../../src/observability/diagnostic-endpoints.ts');
